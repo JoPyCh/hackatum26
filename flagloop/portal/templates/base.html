@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}flagloop{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/assets/portal.css">
+  <script defer src="/assets/portal.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    .msg { padding: .5rem 1rem; background: #eef; border-radius: .25rem; }
+    pre.desc { white-space: pre-wrap; font-family: inherit; }
+    textarea { width: 100%; min-height: 12rem; }
+    table { border-collapse: collapse; } td, th { padding: .25rem .75rem; border-bottom: 1px solid #ddd; text-align: left; }
+    iframe.task { width: 100%; height: 80vh; border: 1px solid #ddd; border-radius: .5rem; }
+    .tier { font-size: .8rem; font-weight: 600; padding: .1rem .6rem; border: 1.5px solid currentColor; border-radius: 999px; vertical-align: middle; }
+    .tier-easy { color: #1f7a3f; } .tier-medium { color: #a86400; } .tier-hard { color: #b3261e; }
+  </style>
+</head>
+<body>
+  <div id="portal"></div>
+  <script id="portal-data" type="application/json">{{ portal_view | tojson }}</script>
+  <div id="portal-fallback">
+    <header><a href="/"><img src="/assets/logo.svg" alt="" width="24" height="24" style="vertical-align: middle; margin-right: .4rem">flagloop</a>{% if user %} · {{ user.name }}{% if user.role == "teacher" %} · <a href="/dashboard">Dashboard</a>{% else %} · <a href="/profile">Learning profile</a>{% endif %}{% endif %}</header>
+    <main>{% block content %}{% endblock %}</main>
+  </div>
+</body>
+</html>

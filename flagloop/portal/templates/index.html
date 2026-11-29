@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Today's challenges</h1>
+<ul>
+  {% for chal in challenges %}<li><a href="/c/{{ chal.id }}">{{ chal.name }}</a></li>
+  {% else %}<li>No live challenge right now.</li>{% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,19 @@
+[Unit]
+Description=flagloop worker (SQS jobs: validate, deploy)
+After=docker.service caddy.service
+Wants=caddy.service
+Requires=docker.service
+
+[Service]
+WorkingDirectory=/opt/flagloop
+EnvironmentFile=/etc/flagloop.env
+# Without it, print()/tracebacks sit in Python's block buffer and never reach journalctl.
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/flagloop/.venv/bin/flagloop worker
+Restart=always
+RestartSec=5
+# Needs the Docker daemon (root-equivalent). Generated code still only runs in hardened containers.
+User=root
+
+[Install]
+WantedBy=multi-user.target

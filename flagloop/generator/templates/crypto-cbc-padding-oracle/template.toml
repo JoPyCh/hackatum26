@@ -1,0 +1,82 @@
+# Template metadata, read by the generator.
+id = "crypto-cbc-padding-oracle"
+category = "crypto"
+kind = "service"
+vuln_class = "cbc-padding-oracle"
+cwe = "CWE-649"
+difficulty = [3, 4]
+port = 5000
+vuln_title = "Padding oracle on AES-CBC"
+
+# Terms that give the solution away. V1 rejects them in every student-visible text.
+spoilers = ["cbc-r", "bit flip", "bit-flip", "bitflip", "bit flipping", "forge", "forging", "forged", "second block",
+            "invalid padding", "valid padding", "bad padding", "side channel", "side-channel", "status code", "status codes"]
+
+# The LLM may rewrite these files (story, cookie field names, page text, role
+# names) and nothing else. It must keep the padding oracle and the admin gate.
+llm_editable = ["app.py"]
+
+# Appended to the generator prompt (build_prompt). Template-specific invariants the
+# generic prompt does not cover — the mechanism must survive the LLM's variations.
+generation_notes = """
+Keep the crypto mechanism exactly: AES-CBC with NO MAC; the gated route returns HTTP 400
+only on invalid PKCS#7 padding (the oracle) and 403 for valid-padding-but-wrong-role; the
+privileged value lives in the SECOND plaintext block and the first block holds a validated
+uid, so naive IV bit-flipping is defeated and the padding oracle is required.
+solve.py must: use a fresh requests.Session and send each probe token as the cookie via
+cookies={...} on every request; do NOT GET any page first to "obtain a token" — that sets a
+valid session cookie that shadows your forged cookie and makes the oracle always read valid.
+Only vary: the story/theme, the cookie name, route names, the role field name and its two
+values (one default, one privileged), and page text. solve.py's TARGET and route must match app.py.
+"""
+# Last hint: the oracle itself (padding check and the status code that leaks it).
+key_patterns = ['''\bunpad\(''', '''return .*,\s*400\b''']
+
+# Shown after "I give up": the approach, never payloads or names from this challenge.
+give_up_outline = """
+1. Look at how the service protects the data it hands to you, and what it never checks.
+2. Change different parts of that data and compare how the service answers.
+3. Use the difference as a yes/no question to learn, byte by byte, what the server gets after decrypting.
+4. With that knowledge, build data that decrypts to what you want without knowing the key, and use it to get in.
+
+How to fix it: authenticate the data (an AEAD mode, or encrypt-then-MAC) and answer every failure the same way.
+"""
+
+# Similarity (V9): the mechanism (and with it the twist) is fixed, so drafts are always close;
+# only near-copies are rejected.
+max_similarity = 0.9
+
+# Copied unchanged. flag_middleware.py comes from templates/_base/ (validator V1 checks its hash).
+fixed = ["Dockerfile", "requirements.txt"]
+
+# What students are told, relative to what this template can do (wiki/how-it-works.md).
+# Difficulty 5 is reserved for a harder variant; the band above generates 3-4 today.
+[tiers]
+easy = [3]
+medium = [4]
+hard = [5]
+
+# Deterministic fallback (PROJECT.md §8): used as-is when the LLM fails 3 times, and by
+# `flagloop materialize` to test the template without an LLM. app.py/solve.py are read verbatim.
+[fallback]
+slug = "session-vault"
+name = "Session Vault"
+scenario = "A toy session service hands every visitor an encrypted session cookie. Guests can browse, but only admins may open the vault."
+goal = "Open the vault."
+buzzwords = ["block cipher modes of operation", "AES-CBC", "PKCS#7 padding", "authenticated encryption", "message authentication codes (MAC)"]
+flag_location = "The vault page shows the flag to sessions with the admin role."
+intended_solution = "The cookie is AES-CBC without a MAC and /vault reveals padding validity by its status code; use the padding oracle (CBC-R) to forge a cookie that decrypts to role=admin and open the vault."
+learning_objectives = ["Recognise a CBC padding oracle", "Forge ciphertext with CBC-R without the key", "Explain why encryption without integrity is not enough"]
+twists = ["The uid sits in the first block, so naive IV bit-flipping of the role corrupts it and is rejected"]
+est_minutes = 45
+difficulty = 4
+
+[[fallback.example_tables]]
+title = "Vault access"
+columns = ["session role", "GET /vault"]
+rows = [["guest", "403 Forbidden"], ["admin", "flagloop{…}"]]
+note = "Example responses; the live service shows your personal flag to admins."
+
+[[fallback.hints]]
+content = "What does the service tell you when it cannot decrypt your cookie properly?"
+cost = 0

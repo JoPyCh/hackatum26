@@ -1,0 +1,77 @@
+# Template metadata, read by the generator.
+id = "web-sqli-flask"
+category = "web"
+kind = "service"
+vuln_class = "sqli"
+cwe = "CWE-89"
+# Capped at 2: `sqlmap --batch` solves plain UNION SQLi, so V6-L1 would cap it at difficulty 2
+# anyway (PROJECT.md §8). For difficulty >= 3 use a template tools can't auto-solve (e.g. the
+# padding oracle).
+difficulty = [1, 2]
+port = 5000
+vuln_title = "SQL injection"
+
+
+# The LLM may rewrite these files (story, data, filter/twist, route names) and nothing else.
+llm_editable = ["app.py"]
+# Terms that give the solution away. V1 rejects them in every student-visible text
+# (name, scenario, goal, buzzwords, flag location, example data, description).
+spoilers = ["union", "uppercase", "upper case", "upper-case", "lowercase", "lower case", "lower-case",
+            "case-sensitive", "case sensitive", "case-insensitive", "bypass",
+            "combined query", "combined queries", "combine", "combining", "column count", "column counts",
+            "number of columns", "comment syntax", "comment out", "commenting out"]
+
+# Last hint: lines of the handout that match are essential (the query built from user input).
+key_patterns = [
+    '''(?i)\bf["'].*\bselect\b.*\{''',
+    '''(?i)["'].*\bselect\b.*["']\s*(\+|%\s|\.format\()''',
+]
+
+# Shown after "I give up": the approach, never payloads or names from this challenge.
+give_up_outline = """
+1. Find the place where text you control becomes part of a database query.
+2. Work out what the application does to your input first, and where that check falls short.
+3. Shape your input so that the query also returns data it was never meant to show.
+4. Find out which tables the database has, then read the secret from the right one.
+
+How to fix it: keep query and data apart with a parameterised query. Filtering words is not enough.
+"""
+
+# Similarity (V9): this template can vary its twist, so earlier twists are listed in the prompt.
+vary_twist = true
+max_similarity = 0.75
+
+# Copied unchanged. flag_middleware.py comes from templates/_base/ (validator V1 checks its hash).
+fixed = ["Dockerfile", "requirements.txt"]
+
+# What students are told, relative to what this template can do (wiki/how-it-works.md).
+[tiers]
+easy = [1]
+hard = [2]
+
+# Deterministic fallback (PROJECT.md §8): used as-is when the LLM fails 3 times, and by
+# `flagloop materialize` to test the template without an LLM. app.py/solve.py are read verbatim.
+[fallback]
+key_lines = ['''return q.replace("union", "")''']
+slug = "bookstore-search"
+name = "Bookstore Search"
+scenario = "A small bookstore lets you search its catalogue by title. The shop runs on a tiny SQLite database, and the admin keeps private notes in the same database."
+goal = "Read the admin's private note."
+buzzwords = ["SQL injection", "SQLite", "sqlite_master", "string concatenation in SQL queries", "OWASP Top 10: Injection"]
+flag_location = "The flag is the text of the admin's note in the notes table."
+
+intended_solution = "The search parameter is concatenated into SQL. A UNION SELECT reads the admin note; the weak filter only strips lowercase 'union', so an uppercase UNION passes."
+learning_objectives = ["Spot UNION-based SQL injection", "Bypass a naive keyword filter", "Explain a parameterised-query fix"]
+twists = ["The security filter only removes the lowercase word 'union'"]
+est_minutes = 30
+difficulty = 2
+
+[[fallback.example_tables]]
+title = "notes"
+columns = ["content", "owner"]
+rows = [["Remember: flagloop{…}", "admin"]]
+note = "The live database holds the real note; your flag replaces flagloop{…}."
+
+[[fallback.hints]]
+content = "Which characters in your search term change how the database reads the query?"
+cost = 0

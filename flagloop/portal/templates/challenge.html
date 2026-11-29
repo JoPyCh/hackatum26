@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ chal.name }} · flagloop{% endblock %}
+{% block content %}
+<h1>{{ chal.name }} {% if chal.tier %}<span class="tier tier-{{ chal.tier }}">{{ chal.tier|capitalize }}</span>{% endif %}</h1>
+{% if message %}<p class="msg">{{ message }}</p>{% endif %}
+{% if chal.rationale %}<p class="rationale"><strong>Why this challenge today:</strong> {{ chal.rationale }}</p>{% endif %}
+<p><a href="{{ launch_url }}" target="_blank" rel="noopener">Start challenge</a> (your personal link)</p>
+{% if has_task %}
+<iframe class="task" src="/c/{{ chal.id }}/task" title="Task sheet" sandbox="allow-same-origin allow-downloads" loading="lazy"></iframe>
+<p><a href="/c/{{ chal.id }}/code.zip">Download code.zip</a> · <a href="/c/{{ chal.id }}/task" target="_blank" rel="noopener">Open the task sheet in a new tab</a></p>
+{% else %}
+<pre class="desc">{{ chal.description }}</pre>
+{% endif %}
+
+{% if chal.hints %}
+<details><summary>Hints</summary>
+  <ol>{% for hint in chal.hints[:hints_unlocked] %}<li style="white-space: pre-wrap">{{ hint }}</li>{% endfor %}</ol>
+  {% if hints_unlocked < chal.hints|length %}
+  <form method="post" action="/c/{{ chal.id }}/hints/{{ hints_unlocked + 1 }}">
+    <button>Unlock hint {{ hints_unlocked + 1 }}</button>
+  </form>
+  {% else %}<p>All hints unlocked.</p>{% endif %}
+</details>
+{% endif %}
+
+<h2>Flag</h2>
+{% if solved %}<p>Solved.</p>{% endif %}
+<form method="post" action="/c/{{ chal.id }}/flag">
+  <input name="flag" placeholder="flagloop{...}" size="50" maxlength="100" required>
+  <button>Submit</button>
+</form>
+
+<h2>Writeup</h2>
+<p>Answer each section in English. "Feedback and wishes" is not graded.</p>
+<form method="post" action="/c/{{ chal.id }}/writeup" enctype="multipart/form-data">
+  <textarea name="text" maxlength="20000" required>{{ draft if draft is not none else writeup_template }}</textarea>
+  <label>Your solve.py (optional, max 100 KB) <input type="file" name="solve" accept=".py"></label>
+  <button>Upload writeup</button>
+</form>
+{% if not solved and not gave_up %}
+<details><summary style="color: #b3261e">I give up</summary>
+  <p>Wait, don't give up yet.{% if hints_unlocked < chal.hints|length %} You still have {{ chal.hints|length - hints_unlocked }} unused hint(s).{% if line_hint_waiting %} The last one shows the exact lines of code the exploit depends on.{% endif %}{% endif %}</p>
+  <form method="post" action="/c/{{ chal.id }}/give-up">
+    <input type="hidden" name="confirm" value="yes">
+    <button style="border: 1.5px solid #b3261e; background: none; color: #b3261e">Yes, show me the outline</button>
+  </form>
+</details>
+{% endif %}
+{% if outline %}<h2>Solution outline</h2><p style="white-space: pre-wrap">{{ outline }}</p>{% endif %}
+
+{% for w in writeups %}{% if w.grade and w.grade.suspected_injection %}
+<h2>Feedback</h2>
+<p>Automated feedback is unavailable for this write-up.</p>
+{% elif w.grade %}
+<h2>Feedback</h2>
+<dl>
+  <dt>Root cause found? ({{ w.grade.scores.root_cause }}/4)</dt><dd>{{ w.grade.feedback.root_cause }}</dd>
+  <dt>Exploit explained? ({{ w.grade.scores.exploitation }}/4)</dt><dd>{{ w.grade.feedback.exploitation }}</dd>
+  <dt>Impact ({{ w.grade.scores.impact }}/4)</dt><dd>{{ w.grade.feedback.impact }}</dd>
+  <dt>Mitigation correctly found? ({{ w.grade.scores.mitigation }}/4)</dt><dd>{{ w.grade.feedback.mitigation }}</dd>
+  <dt>Clarity ({{ w.grade.scores.clarity }}/4)</dt><dd>{{ w.grade.feedback.clarity }}</dd>
+</dl>
+{% endif %}{% endfor %}
+{% if demo_feedback %}<p class="muted">Local demo uses simulated rubric feedback; the deployed grader uses Bedrock.</p>{% endif %}
+{% endblock %}

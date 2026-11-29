@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · flagloop{% endblock %}
+{% block content %}
+<h1>Teacher dashboard</h1>
+{% if message %}<p class="msg">{{ message }}</p>{% endif %}
+<form method="post" action="/dashboard/fast-forward"><button>Fast-forward day</button></form>
+<table>
+  <tr><th>Challenge</th><th>Status</th><th>Participants</th><th>Solves</th><th>Flags generated (actors)</th><th>Writeups</th>
+      <th>Writeups with flag</th><th>Foreign flags</th><th>Hints unlocked</th><th>Gave up</th><th>Correct mitigation</th><th>Injection reviews</th><th>Rubric averages</th><th>Common misconceptions</th><th>Next lesson</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    {% set category = portal_view.rows[loop.index0].category %}
+    <td>{{ r.chal.name }}{% if r.chal.tier %} <span class="tier tier-{{ r.chal.tier }}">{{ r.chal.tier|capitalize }}</span>{% endif %}<br><small><a href="/dashboard/challenges/{{ r.chal.id }}/code.zip">code.zip</a> · <a href="/dashboard/challenges/{{ r.chal.id }}/solve.py">solve.py</a> · <a href="/dashboard/challenges/{{ r.chal.id }}/task">task description</a></small>{% if r.chal.rationale %}<br><small class="muted">{{ r.chal.rationale }}</small>{% endif %}</td><td>{{ (category or r.chal.status)|replace('_', ' ')|capitalize }}</td><td>{{ r.participants }}</td><td>{{ r.solves }}</td>
+    <td>{{ r.flags_generated }} ({{ r.flag_actors }})</td><td>{{ r.writeups }}</td>
+    <td>{{ r.writeups_with_flag }}</td><td>{{ r.foreign_flags }}</td><td>{{ r.hints_unlocked }}</td><td>{{ r.gave_up }}</td>
+    <td>{{ r.writeups_with_correct_mitigation }}</td><td>{{ r.suspected_injections }}</td>
+    <td>{% for criterion, average in r.rubric_avg.items() %}{{ criterion }} {{ average }}/4{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+    <td>{{ r.misconceptions|join(', ') or '—' }}</td>
+    <td>{% if r.report and r.report.recommendation %}{{ r.report.recommendation.vuln_class }} · {{ r.report.recommendation.notes }}{% else %}—{% endif %}</td>
+    <td>{% if category == "ready_to_deploy" %}
+      <form method="post" action="{{ '/dashboard/control/' ~ r.chal.id ~ '/start' if r.chal.status == 'stopped' else '/dashboard/start/' ~ r.chal.id }}"><button>Start</button></form>
+    {% elif category == "awaiting_approval" %}
+      <form method="post" action="/dashboard/approve/{{ r.chal.id }}"><button>Approve</button></form>
+    {% elif category == "deployed" %}
+      <form method="post" action="/dashboard/control/{{ r.chal.id }}/restart"><button>Reboot</button></form>
+      <form method="post" action="/dashboard/control/{{ r.chal.id }}/stop"><button>Stop</button></form>
+      <form method="post" action="/dashboard/control/{{ r.chal.id }}/end"><button>End now</button></form>
+    {% elif r.chal.status == "live" %}
+      <form method="post" action="/dashboard/control/{{ r.chal.id }}/end"><button>End now</button></form>
+    {% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+<h2>Knowledge gaps (LLM summary)</h2>
+{% for r in rows if r.teacher_summary %}
+<h3>{{ r.chal.name }}</h3>
+<p>{{ r.teacher_summary }}</p>
+{% else %}
+<p class="muted">No summary yet. It is written by the daily run.</p>
+{% endfor %}
+<h2>Student feedback and wishes</h2>
+{% for r in rows if r.wishes %}
+<h3>{{ r.chal.name }}</h3>
+<ul>{% for wish in r.wishes %}<li>{{ wish }}</li>{% endfor %}</ul>
+{% else %}
+<p class="muted">None yet.</p>
+{% endfor %}
+{% if demo_feedback %}<p class="muted">Local demo feedback is heuristic. Deployed feedback uses Bedrock.</p>{% endif %}
+{% endblock %}

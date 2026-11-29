@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+TRACK.md
+.aws-sam/
+.build/
+/requirements.txt
+runs/*
+!runs/.gitkeep
+challenges/generated/*
+!challenges/generated/.gitkeep

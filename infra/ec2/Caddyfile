@@ -1,0 +1,10 @@
+{
+	admin localhost:2019
+}
+
+# Challenge routes are added at runtime by the deployer (admin API, @id chal-<challenge_id>),
+# matching the host <challenge_id>.<FLAGLOOP_CHALLENGE_DOMAIN> (one subdomain per challenge).
+# They are lost on a Caddy restart; the deployer re-adds them on redeploy.
+:80 {
+	respond "flagloop challenge host" 200
+}

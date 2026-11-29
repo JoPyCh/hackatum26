@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ name }} · task</title>
+<style>
+  :root { --bg: #ffffff; --fg: #1d1f23; --muted: #5d6470; --line: #e3e6eb; --card: #f6f7f9;
+          --accent: #2754c5; --easy: #1f7a3f; --medium: #a86400; --hard: #b3261e; --code: #f3f4f6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #16181c; --fg: #e8eaed; --muted: #a0a7b2; --line: #2c3036; --card: #1e2126;
+            --accent: #8ab4f8; --easy: #6dd58c; --medium: #f6b052; --hard: #f28b82; --code: #111316; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; line-height: 1.25; }
+  h2 { font-size: 1.05rem; margin: 28px 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted); font-size: .9rem; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: .85rem;
+           border: 1.5px solid currentColor; }
+  .tier-easy { color: var(--easy); } .tier-medium { color: var(--medium); } .tier-hard { color: var(--hard); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .goal { border-left: 4px solid var(--accent); }
+  ul { margin: 0; padding-left: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+  .chips li { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 6px 0; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--card); }
+  td.flag { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--accent); }
+  .note { color: var(--muted); font-size: .9rem; margin: 4px 0 0; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; margin: 6px 0 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  .download { display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 8px;
+              background: var(--accent); color: var(--bg); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>{{ name }}</h1>
+  <div class="meta">
+    <span class="badge tier-{{ tier }}">{{ tier_label }}</span>
+    {% if show("difficulty") %}<span>Difficulty {{ meta.difficulty }}/5</span><span>·</span><span>about {{ meta.est_minutes }} min</span>{% endif %}
+    {% if show("vuln_class") %}<span>·</span><span>{{ vuln_title }} ({{ meta.cwe }})</span>{% endif %}
+  </div>
+
+  {% if task and show("scenario") %}
+  <h2>Scenario</h2>
+  <p>{{ task.scenario }}</p>
+  {% endif %}
+
+  {% if task %}
+  <h2>Your goal</h2>
+  <div class="card goal">{{ task.goal }} The flag looks like <code>{{ placeholder }}</code> and is personal to you.</div>
+  {% endif %}
+
+  {% if task and show("buzzwords") and task.buzzwords %}
+  <h2>No idea where to start? Research these</h2>
+  <ul class="chips">{% for word in task.buzzwords %}<li>{{ word }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if show("learning_objectives") %}
+  <h2>You will learn</h2>
+  <ul>{% for objective in meta.learning_objectives %}<li>{{ objective }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if task and show("example_data") and (task.flag_location or task.example_tables) %}
+  <h2>Where the flag is</h2>
+  {% if task.flag_location %}<p>{{ task.flag_location }}</p>{% endif %}
+  {% for table in task.example_tables %}
+  <p><strong>{{ table.title }}</strong> (example data)</p>
+  <table>
+    <tr>{% for column in table.columns %}<th>{{ column }}</th>{% endfor %}</tr>
+    {% for row in table.rows %}<tr>{% for cell in row %}<td{% if cell == placeholder %} class="flag"{% endif %}>{{ cell }}</td>{% endfor %}</tr>{% endfor %}
+  </table>
+  {% if table.note %}<p class="note">{{ table.note }}</p>{% endif %}
+  {% endfor %}
+  {% endif %}
+
+  {% if code_files %}
+  <h2>Code</h2>
+  <p>This is the code the challenge runs. Parts that handle the flag are left out.</p>
+  {% for filename, source in code_files.items() %}
+  <details{% if loop.first %} open{% endif %}>
+    <summary>{{ filename }}</summary>
+    <pre><code>{{ source }}</code></pre>
+  </details>
+  {% endfor %}
+  <a class="download" href="code.zip" download>Download code.zip</a>
+  {% endif %}
+
+  <h2>Rules</h2>
+  <ul>{% for rule in rules %}<li>{{ rule }}</li>{% endfor %}</ul>
+</main>
+</body>
+</html>

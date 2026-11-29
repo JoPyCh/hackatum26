@@ -1,0 +1,17 @@
+[Unit]
+Description=Caddy reverse proxy for flagloop challenges
+After=network-online.target docker.service
+
+[Service]
+ExecStart=/usr/local/bin/caddy run --config /etc/Caddyfile
+# Challenge routes live only in Caddy's memory. After every Caddy (re)start the worker restarts and
+# re-adds them (worker.rehydrate). "+" = run as root (systemctl), try-restart = no-op at boot.
+ExecStartPost=+/usr/bin/systemctl --no-block try-restart flagloop-worker.service
+Restart=always
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+DynamicUser=yes
+StateDirectory=caddy
+Environment=XDG_DATA_HOME=/var/lib/caddy XDG_CONFIG_HOME=/var/lib/caddy
+
+[Install]
+WantedBy=multi-user.target

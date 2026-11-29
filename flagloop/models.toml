@@ -1,0 +1,23 @@
+# Task → model (PROJECT.md §5.2). Override per task with env FLAGLOOP_MODEL_<TASK>.
+# Values in [tasks] are aliases from [aliases] or full Bedrock model / inference profile IDs.
+# All calls go through the Converse API.
+
+[aliases]
+# Verified with `aws bedrock list-inference-profiles --region eu-central-1` (2026-11-28).
+# The hackathon account may only invoke Claude Haiku 5.5 and Amazon Nova.
+haiku     = "eu.anthropic.claude-haiku-5-5"
+nova-pro  = "eu.amazon.nova-pro-v1:0"
+nova-lite = "eu.amazon.nova-lite-v1:0"
+titan-embed = "amazon.titan-embed-text-v2:0"   # embeddings (InvokeModel); callable 2026-11-28
+# sonnet  = "eu.anthropic.claude-sonnet-5-5"   # listed, but invocation is denied for our user (PROJECT.md §16)
+
+[tasks]
+generator         = { model = "haiku",     fallback = "nova-pro", max_tokens = 12000 }
+review            = { model = "nova-pro",  fallback = "haiku", temperature = 0 }  # V7: other family than the generator; 0 = stable verdict
+similarity_judge  = { model = "nova-lite", max_tokens = 500, temperature = 0 }  # V9, borderline cases only
+embedding         = { model = "titan-embed" }                        # V9, same idea in other words
+solver_agent      = { model = "haiku" }                              # V8
+grader            = { model = "haiku",     fallback = "nova-pro" }
+injection_screen  = { model = "nova-pro", temperature = 0 }         # other model family than the grader; 0 = stable verdict
+report            = { model = "haiku" }
+adapter_rationale = { model = "haiku" }

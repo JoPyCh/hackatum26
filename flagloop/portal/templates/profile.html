@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Learning profile · flagloop{% endblock %}
+{% block content %}
+<h1>Your learning profile</h1>
+<p>Graded write-ups: {{ profile.assessments }} · reviewed automatically: {{ profile.reviewed_assessments }} · solved write-ups: {{ profile.solves }}</p>
+<h2>Rubric averages</h2>
+<ul>{% for criterion, average in profile.rubric_avg.items() %}<li>{{ criterion|replace('_', ' ')|title }}: {{ average }}/4</li>{% endfor %}</ul>
+<h2>Topics to revisit</h2>
+<ul>{% for misconception in profile.misconceptions %}<li>{{ misconception }}</li>{% else %}<li>No recurring misconception identified yet.</li>{% endfor %}</ul>
+<p>Write-ups flagged for human review are counted but excluded from averages and topic summaries.</p>
+<h2>Your submissions</h2>
+{% for e in history %}
+<h3>{{ e.challenge.name }}</h3>
+<p>{{ e.date }} · {{ "solved" if e.stats.solved else "not solved" }}{% if e.gave_up %} · gave up{% endif %} · flag attempts: {{ e.stats.flag_attempts }} · hints used: {{ e.stats.hints_unlocked }}</p>
+<p><a href="/history/{{ e.challenge.id }}/code.zip">code.zip</a> · <a href="/history/{{ e.challenge.id }}/task">task description</a>{% if e.finished %} · <a href="/history/{{ e.challenge.id }}/solve.py">reference solve.py</a>{% endif %} · <a href="/history/{{ e.challenge.id }}/stats.json">stats</a></p>
+<ul>{% for w in e.writeups %}<li>{{ w.date }}: <a href="/history/{{ e.challenge.id }}/writeups/{{ w.id }}.md">writeup</a>{% if w.has_solve %} · <a href="/history/{{ e.challenge.id }}/writeups/{{ w.id }}/solve.py">your solve.py</a>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p>Nothing handed in yet.</p>{% endfor %}
+{% endblock %}

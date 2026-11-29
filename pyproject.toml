@@ -1,0 +1,39 @@
+[project]
+name = "flagloop"
+version = "0.1.0"
+description = "Daily AI-generated CTF challenges with a writeup feedback loop"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "boto3>=1.34",
+    "fastapi>=0.110",
+    "jinja2>=3.1",
+    "mangum>=0.17",
+    "pydantic>=2.7",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6.0",
+    "requests>=2.31",
+]
+
+[project.scripts]
+flagloop = "flagloop.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx2",
+    "pytest>=8.0",
+    "uvicorn>=0.29",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["flagloop"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not llm'"
+markers = ["llm: calls Bedrock (network, needs AWS credentials); run with `make test-llm`"]

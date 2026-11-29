@@ -1,0 +1,14 @@
+{
+  "name": "flagloop-portal",
+  "private": true,
+  "scripts": {
+    "build": "esbuild portal.jsx --bundle --minify --outfile=../flagloop/portal/static/portal.js"
+  },
+  "dependencies": {
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.4"
+  }
+}
